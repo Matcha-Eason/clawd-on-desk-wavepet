@@ -18,7 +18,7 @@ function mapWavePetToClawd(waveState, options = {}) {
     displayHint = "clawd-working-ultrathink.svg";
   } else if (state === "overheat_debugging") {
     clawdState = options.hardFailure === true ? "error" : "working";
-    displayHint = options.hardFailure === true ? null : "clawd-working-debugger.svg";
+    displayHint = options.hardFailure === true ? null : "clawd-working-ultrathink.svg";
   } else if (state === "closing") {
     clawdState = options.completed === true ? "attention" : "thinking";
     displayHint = options.completed === true ? null : "clawd-working-thinking.svg";

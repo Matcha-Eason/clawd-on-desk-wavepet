@@ -28,9 +28,9 @@ test("maps deep output to active ultrathink visual", () => {
   assert.equal(out.displayHint, "clawd-working-ultrathink.svg");
 });
 
-test("maps overheat to debugger unless hard failure requested", () => {
+test("maps overheat to ultrathink unless hard failure requested", () => {
   assert.deepEqual(mapWavePetToClawd(wave("overheat_debugging"), { hardFailure: false }).state, "working");
-  assert.equal(mapWavePetToClawd(wave("overheat_debugging"), { hardFailure: false }).displayHint, "clawd-working-debugger.svg");
+  assert.equal(mapWavePetToClawd(wave("overheat_debugging"), { hardFailure: false }).displayHint, "clawd-working-ultrathink.svg");
   assert.equal(mapWavePetToClawd(wave("overheat_debugging"), { hardFailure: true }).state, "error");
 });
 

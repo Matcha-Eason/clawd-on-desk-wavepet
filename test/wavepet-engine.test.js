@@ -32,6 +32,14 @@ test("long output enters deep output", () => {
   assert.ok(state.presentation.min_visible_ms >= 12000);
 });
 
+test("moderate visible output is already treated as user-facing deep output", () => {
+  const engine = new WavePetEngine();
+  engine.update(ev("assistant_start", 1000));
+  const state = engine.update(ev("assistant_token_delta", 2000, { delta_tokens_est: 190 }));
+  assert.equal(state.state, "deep_output");
+  assert.ok(state.signals.output_load >= 0.75);
+});
+
 test("failed tests enter overheat debugging", () => {
   const engine = new WavePetEngine();
   engine.update(ev("assistant_start", 1000));

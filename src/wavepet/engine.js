@@ -25,7 +25,7 @@ const MIN_VISIBLE_MS = {
 };
 
 const DEFAULT_THRESHOLDS = {
-  long_output_tokens: 300,
+  long_output_tokens: 240,
   long_thinking_tokens: 120,
   heavy_feedback_tokens: 1200,
   tool_wait_ms: 8000,
