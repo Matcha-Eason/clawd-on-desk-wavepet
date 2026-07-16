@@ -28,6 +28,8 @@
 </p>
 
 > **WavePet fork:** This repository tracks upstream Clawd on Desk `v0.12.0` and adds a Codex-focused real-time state layer. WavePet reads live Codex JSONL activity, estimates user-perceived waiting pressure, and distinguishes reading, steady work, deep output, overheat debugging, and closing states without calling an LLM at runtime. See [the WavePet state guide](docs/guides/wavepet-codex-state.md).
+>
+> Start with WavePet using `CLAWD_WAVEPET=1 npm start` (also the default), or use upstream-compatible behavior with `CLAWD_WAVEPET=0 npm start`.
 
 Clawd lives on your desktop and reacts to what your AI coding agent is doing — in real time. Start a long task, walk away, come back when the crab tells you it's done.
 

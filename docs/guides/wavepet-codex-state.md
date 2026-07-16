@@ -10,6 +10,20 @@ WavePet is a Codex-specific state layer for Clawd. It maps Codex JSONL activity 
 
 WavePet does not estimate exact model compute or remaining turns. It is a presentation signal for the desktop pet.
 
+## Runtime Switch
+
+WavePet is enabled by default. Select the behavior when launching Clawd:
+
+```bash
+# WavePet behavior
+CLAWD_WAVEPET=1 npm start
+
+# Upstream-compatible behavior without WavePet raw JSONL processing
+CLAWD_WAVEPET=0 npm start
+```
+
+`0`, `false`, `off`, and `no` disable WavePet. Disabling it does not remove Codex hooks or disable Clawd's original Codex lifecycle, permission, completion, JSONL fallback, or session behavior; it only omits the additional WavePet runtime and its fine-grained state updates.
+
 ## State Triggers And Visuals
 
 | WavePet state | Typical trigger | Clawd visual intent |

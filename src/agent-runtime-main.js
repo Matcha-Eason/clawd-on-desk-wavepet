@@ -31,8 +31,10 @@ const CODEX_COMPLETION_HOUSEKEEPING_EVENTS = new Set([
   "event_msg:token_count",
   "session_meta",
 ]);
+const WAVEPET_DISABLED_VALUES = new Set(["0", "false", "off", "no"]);
 
 function createAgentRuntimeMain(options = {}) {
+  const env = options.env || process.env;
   const now = typeof options.now === "function" ? options.now : Date.now;
   const logWarn = typeof options.logWarn === "function" ? options.logWarn : console.warn;
   const loadCodexLogMonitor = options.loadCodexLogMonitor || (() => require("../agents/codex-log-monitor"));
@@ -43,7 +45,12 @@ function createAgentRuntimeMain(options = {}) {
   const getPermissionRuntime = options.getPermissionRuntime || (() => null);
   const isAgentEnabled = options.isAgentEnabled || (() => true);
   const updateSession = options.updateSession || (() => {});
-  const wavePetRuntime = options.wavePetRuntime || new WavePetRuntime({ now });
+  const wavePetEnabled = typeof options.wavePetEnabled === "boolean"
+    ? options.wavePetEnabled
+    : !WAVEPET_DISABLED_VALUES.has(String(env.CLAWD_WAVEPET || "").trim().toLowerCase());
+  const wavePetRuntime = wavePetEnabled
+    ? options.wavePetRuntime || new WavePetRuntime({ now })
+    : null;
   const captureGhosttyTerminalId = options.captureGhosttyTerminalId || null;
   const clearCodexNotifyBubbles = options.clearCodexNotifyBubbles || (() => {});
 
@@ -199,6 +206,22 @@ function createAgentRuntimeMain(options = {}) {
     try {
       const CodexLogMonitor = loadCodexLogMonitor();
       const codexAgent = loadCodexAgent();
+      const monitorOptions = {
+        classifier: codexSubagentClassifier,
+        logWarn,
+      };
+      if (wavePetEnabled) {
+        monitorOptions.onCodexRecord = (sid, record, meta) => {
+          const mapped = wavePetRuntime.processCodexRecord(sid, record, meta);
+          if (!mapped) return;
+          if (shouldSuppressWavePetCompletion(sid, mapped)) return;
+          updateSession(sid, mapped.state, mapped.event, buildCodexMonitorUpdateOptions({
+            ...(meta || {}),
+            displayHint: mapped.displayHint,
+            wavepet: mapped.extra && mapped.extra.wavepet,
+          }, { includeHeadless: true }));
+        };
+      }
       codexMonitor = new CodexLogMonitor(codexAgent, (sid, state, event, extra) => {
         if (isCodexMonitorMetadataOnlyEvent(event, extra)) {
           const metadataOptions = buildCodexMonitorUpdateOptions(extra, {
@@ -228,20 +251,7 @@ function createAgentRuntimeMain(options = {}) {
         updateSession(sid, state, event, buildCodexMonitorUpdateOptions(extra, {
           includeHeadless: true,
         }));
-      }, {
-        classifier: codexSubagentClassifier,
-        logWarn,
-        onCodexRecord: (sid, record, meta) => {
-          const mapped = wavePetRuntime.processCodexRecord(sid, record, meta);
-          if (!mapped) return;
-          if (shouldSuppressWavePetCompletion(sid, mapped)) return;
-          updateSession(sid, mapped.state, mapped.event, buildCodexMonitorUpdateOptions({
-            ...(meta || {}),
-            displayHint: mapped.displayHint,
-            wavepet: mapped.extra && mapped.extra.wavepet,
-          }, { includeHeadless: true }));
-        },
-      });
+      }, monitorOptions);
       if (isAgentEnabled("codex")) {
         codexMonitor.start();
       }

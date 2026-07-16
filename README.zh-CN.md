@@ -25,6 +25,8 @@
 </p>
 
 > **WavePet 分支：** 本仓库基于上游 Clawd on Desk `v0.12.0`，增加了面向 Codex 的实时状态层。WavePet 读取 Codex JSONL 活动，在运行时不调用大模型，以用户可感知的等待压力区分读题理解、稳定工作、深度输出、红温调试和收束状态。详见 [WavePet 状态说明](docs/guides/wavepet-codex-state.md)。
+>
+> 使用 `CLAWD_WAVEPET=1 npm start` 启动 WavePet（也是默认行为）；使用 `CLAWD_WAVEPET=0 npm start` 启动与上游原版一致的状态行为。
 
 Clawd 住在你的桌面上，实时感知 AI 编程助手正在做什么。发起一个长任务，起身去做点别的，等螃蟹告诉你任务完成了再回来。
 

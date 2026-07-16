@@ -314,6 +314,60 @@ describe("agent-runtime-main", () => {
     assert.deepStrictEqual(clearCalls, []);
   });
 
+  it("disables WavePet raw processing while preserving original Codex lifecycle updates", () => {
+    const instances = [];
+    const updateCalls = [];
+    const fakeWavePetRuntime = {
+      calls: [],
+      processCodexRecord(...args) {
+        this.calls.push(args);
+        return null;
+      },
+    };
+    const FakeMonitor = makeFakeMonitorClass(instances);
+    const runtime = createAgentRuntimeMain({
+      env: { CLAWD_WAVEPET: "0" },
+      loadCodexLogMonitor: () => FakeMonitor,
+      loadCodexAgent: () => ({ id: "codex" }),
+      wavePetRuntime: fakeWavePetRuntime,
+      codexSubagentClassifier: {},
+      isAgentEnabled: (agentId) => agentId === "codex",
+      updateSession: (...args) => updateCalls.push(args),
+    });
+    const monitor = runtime.startCodexLogMonitor();
+
+    assert.equal(monitor.options.onCodexRecord, undefined);
+    monitor.emitRaw("codex:s1", {
+      type: "event_msg",
+      payload: { type: "agent_message", message: "long output" },
+    });
+    assert.equal(fakeWavePetRuntime.calls.length, 0);
+
+    monitor.emit("codex:s1", "working", "response_item:function_call", {
+      cwd: "/repo",
+    });
+    assert.equal(updateCalls.length, 1);
+    assert.equal(updateCalls[0][1], "working");
+    assert.equal(updateCalls[0][2], "response_item:function_call");
+  });
+
+  it("lets an explicit WavePet option override a disabled environment", () => {
+    const instances = [];
+    const FakeMonitor = makeFakeMonitorClass(instances);
+    const runtime = createAgentRuntimeMain({
+      env: { CLAWD_WAVEPET: "0" },
+      wavePetEnabled: true,
+      loadCodexLogMonitor: () => FakeMonitor,
+      loadCodexAgent: () => ({ id: "codex" }),
+      wavePetRuntime: { processCodexRecord: () => null },
+      codexSubagentClassifier: {},
+      isAgentEnabled: (agentId) => agentId === "codex",
+    });
+
+    const monitor = runtime.startCodexLogMonitor();
+    assert.equal(typeof monitor.options.onCodexRecord, "function");
+  });
+
   it("suppresses a delayed WavePet closing update after official Stop already completed the turn", () => {
     const instances = [];
     const updateCalls = [];
