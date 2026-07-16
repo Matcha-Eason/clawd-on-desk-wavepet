@@ -24,6 +24,8 @@
   <img src="assets/hero.gif" alt="Clawd 桌宠动画演示：像素螃蟹会随 AI 编程助手状态实时切换，在睡觉、思考、工具运行时打字、单个子代理时戴耳机律动、多个子代理并行时三球杂耍、权限请求弹出时提醒、任务完成后庆祝。支持 Claude Code、Codex、Cursor、Copilot、Gemini、Antigravity、Qwen、CodeWhale、Pi、OpenClaw 等。">
 </p>
 
+> **WavePet 分支：** 本仓库基于上游 Clawd on Desk `v0.12.0`，增加了面向 Codex 的实时状态层。WavePet 读取 Codex JSONL 活动，在运行时不调用大模型，以用户可感知的等待压力区分读题理解、稳定工作、深度输出、红温调试和收束状态。详见 [WavePet 状态说明](docs/guides/wavepet-codex-state.md)。
+
 Clawd 住在你的桌面上，实时感知 AI 编程助手正在做什么。发起一个长任务，起身去做点别的，等螃蟹告诉你任务完成了再回来。
 
 你提问时它思考，工具运行时它打字，子代理工作时它会戴耳机律动或三球杂耍，审批权限时它弹卡片，任务完成时它庆祝，你离开时它睡觉。内置三套主题：**Clawd**（像素螃蟹）、**Calico**（三花猫）和 **Cloudling**（云宝），支持自定义主题，也支持导入 Codex Pet 动画包。

@@ -5,6 +5,7 @@ const {
   buildCodexMonitorUpdateOptions,
   isCodexMonitorMetadataOnlyEvent,
 } = require("./codex-monitor-callback");
+const { WavePetRuntime } = require("./wavepet/runtime");
 
 const CODEX_OFFICIAL_LOG_SUPPRESS_TTL_MS = 10 * 60 * 1000;
 const CODEX_LOG_EVENTS_COVERED_BY_OFFICIAL_HOOKS = new Set([
@@ -23,6 +24,13 @@ const CODEX_LOG_EVENTS_COVERED_BY_OFFICIAL_HOOKS = new Set([
 // Local Codex turns that are still in flight sit in one of these states. Kept in
 // sync with isWorkingLikeState() in state-stale-cleanup.js.
 const CODEX_WORKING_LIKE_STATES = new Set(["working", "thinking", "juggling"]);
+const CODEX_POST_COMPLETION_EVENTS = new Set(["Stop", "event_msg:task_complete"]);
+const CODEX_COMPLETION_HOUSEKEEPING_EVENTS = new Set([
+  "Notification",
+  "stale-cleanup",
+  "event_msg:token_count",
+  "session_meta",
+]);
 
 function createAgentRuntimeMain(options = {}) {
   const now = typeof options.now === "function" ? options.now : Date.now;
@@ -35,6 +43,7 @@ function createAgentRuntimeMain(options = {}) {
   const getPermissionRuntime = options.getPermissionRuntime || (() => null);
   const isAgentEnabled = options.isAgentEnabled || (() => true);
   const updateSession = options.updateSession || (() => {});
+  const wavePetRuntime = options.wavePetRuntime || new WavePetRuntime({ now });
   const captureGhosttyTerminalId = options.captureGhosttyTerminalId || null;
   const clearCodexNotifyBubbles = options.clearCodexNotifyBubbles || (() => {});
 
@@ -82,6 +91,22 @@ function createAgentRuntimeMain(options = {}) {
     if (!hasRecentCodexOfficialHookSession(sessionId)) return false;
     if (shouldAllowCodexJsonlCompletionFallback(sessionId, state, event)) return false;
     return true;
+  }
+
+  function shouldSuppressWavePetCompletion(sessionId, mapped) {
+    if (!mapped || mapped.state !== "attention" || mapped.event !== "wavepet:closing") return false;
+    const stateRuntime = getStateRuntime();
+    const sessions = stateRuntime && stateRuntime.sessions;
+    const session = sessions && typeof sessions.get === "function" ? sessions.get(sessionId) : null;
+    if (!session || session.agentId !== "codex") return false;
+    const recent = Array.isArray(session.recentEvents) ? session.recentEvents : [];
+    for (let i = recent.length - 1; i >= 0; i -= 1) {
+      const event = recent[i] && recent[i].event;
+      if (CODEX_POST_COMPLETION_EVENTS.has(event)) return true;
+      if (!event || CODEX_COMPLETION_HOUSEKEEPING_EVENTS.has(event)) continue;
+      return false;
+    }
+    return false;
   }
 
   function updateSessionFromServer(sessionId, state, event, opts = {}) {
@@ -139,9 +164,13 @@ function createAgentRuntimeMain(options = {}) {
 
   function clearSessionsByAgent(agentId) {
     const state = getStateRuntime();
-    return state && typeof state.clearSessionsByAgent === "function"
+    const cleared = state && typeof state.clearSessionsByAgent === "function"
       ? state.clearSessionsByAgent(agentId)
       : 0;
+    if (agentId === "codex" && wavePetRuntime && typeof wavePetRuntime.clearAllSessions === "function") {
+      wavePetRuntime.clearAllSessions();
+    }
+    return cleared;
   }
 
   function dismissPermissionsByAgent(agentId, options) {
@@ -199,7 +228,20 @@ function createAgentRuntimeMain(options = {}) {
         updateSession(sid, state, event, buildCodexMonitorUpdateOptions(extra, {
           includeHeadless: true,
         }));
-      }, { classifier: codexSubagentClassifier });
+      }, {
+        classifier: codexSubagentClassifier,
+        logWarn,
+        onCodexRecord: (sid, record, meta) => {
+          const mapped = wavePetRuntime.processCodexRecord(sid, record, meta);
+          if (!mapped) return;
+          if (shouldSuppressWavePetCompletion(sid, mapped)) return;
+          updateSession(sid, mapped.state, mapped.event, buildCodexMonitorUpdateOptions({
+            ...(meta || {}),
+            displayHint: mapped.displayHint,
+            wavepet: mapped.extra && mapped.extra.wavepet,
+          }, { includeHeadless: true }));
+        },
+      });
       if (isAgentEnabled("codex")) {
         codexMonitor.start();
       }
@@ -212,6 +254,9 @@ function createAgentRuntimeMain(options = {}) {
   function cleanup() {
     if (codexMonitor && typeof codexMonitor.stop === "function") codexMonitor.stop();
     codexOfficialHookSessions.clear();
+    if (wavePetRuntime && typeof wavePetRuntime.clearAllSessions === "function") {
+      wavePetRuntime.clearAllSessions();
+    }
   }
 
   return {
