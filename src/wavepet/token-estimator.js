@@ -1,18 +1,18 @@
 "use strict";
 
 const READ_COMMAND_HINTS = [
-  "rg ",
-  "grep ",
-  "find ",
-  "sed ",
-  "cat ",
-  "ls ",
-  "wc ",
-  "tail ",
-  "head ",
-  "open ",
-  "read ",
-  "search ",
+  "rg",
+  "grep",
+  "find",
+  "sed",
+  "cat",
+  "ls",
+  "wc",
+  "tail",
+  "head",
+  "open",
+  "read",
+  "search",
 ];
 const TEST_COMMAND_HINTS = [
   "test",

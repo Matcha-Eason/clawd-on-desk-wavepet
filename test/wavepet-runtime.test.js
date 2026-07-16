@@ -113,3 +113,29 @@ test("hardFailure option still escalates WavePet debugging to Clawd error", () =
   assert.equal(update.state, "error");
   assert.equal(update.extra.wavepet.state, "overheat_debugging");
 });
+
+test("active read tools interrupt a long-output ultrathink visual", () => {
+  const runtime = new WavePetRuntime();
+  const deep = runtime.processCodexRecord("codex:s1", {
+    timestamp: "2026-07-09T00:00:01.000Z",
+    type: "event_msg",
+    payload: { type: "agent_message", message: "x ".repeat(700) },
+  });
+  assert.equal(deep.displayHint, "clawd-working-ultrathink.svg");
+
+  const reading = runtime.processCodexRecord("codex:s1", {
+    timestamp: "2026-07-09T00:00:03.000Z",
+    type: "response_item",
+    payload: {
+      type: "function_call",
+      call_id: "read-1",
+      name: "shell_command",
+      arguments: '{"command":"rg wavepet src"}',
+    },
+  });
+
+  assert.ok(reading);
+  assert.equal(reading.state, "thinking");
+  assert.equal(reading.displayHint, "clawd-working-thinking.svg");
+  assert.equal(reading.extra.wavepet.online_features.open_tool_kind, "read");
+});

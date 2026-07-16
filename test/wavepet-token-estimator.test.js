@@ -21,6 +21,7 @@ test("extractCommand reads JSON string and object arguments", () => {
 
 test("classifyCall separates read edit test and command work", () => {
   assert.equal(classifyCall("shell_command", "rg \"foo\" src"), "read");
+  assert.equal(classifyCall("shell_command", "rg wavepet src"), "read");
   assert.equal(classifyCall("apply_patch", ""), "edit");
   assert.equal(classifyCall("shell_command", "npm test"), "test");
   assert.equal(classifyCall("shell_command", "git status"), "command");

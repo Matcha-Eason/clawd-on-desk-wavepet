@@ -38,3 +38,35 @@ test("maps completed closing to attention and active closing to thinking", () =>
   assert.equal(mapWavePetToClawd(wave("closing"), { completed: true }).state, "attention");
   assert.equal(mapWavePetToClawd(wave("closing"), { completed: false }).state, "thinking");
 });
+
+test("active tools temporarily interrupt ultrathink with task-specific visuals", () => {
+  const deep = (kind) => wave("deep_output", {
+    online_features: { open_tool_kind: kind },
+    smoothing: { state_age_ms: 30000, remaining_hold_ms: 10000 },
+  });
+
+  assert.equal(mapWavePetToClawd(deep("read")).displayHint, "clawd-working-thinking.svg");
+  assert.equal(mapWavePetToClawd(deep("command")).displayHint, "clawd-working-typing.svg");
+  assert.equal(mapWavePetToClawd(deep("edit")).displayHint, "clawd-working-typing-boss.svg");
+  assert.equal(mapWavePetToClawd(deep("test")).displayHint, "clawd-working-debugger.svg");
+});
+
+test("ultrathink takes a short visual break after one continuous minute", () => {
+  const at = (age) => wave("deep_output", {
+    smoothing: { state_age_ms: age, remaining_hold_ms: 0 },
+  });
+
+  assert.equal(mapWavePetToClawd(at(59999)).displayHint, "clawd-working-ultrathink.svg");
+  assert.equal(mapWavePetToClawd(at(60000)).displayHint, "clawd-working-typing-boss.svg");
+  assert.equal(mapWavePetToClawd(at(71999)).displayHint, "clawd-working-typing-boss.svg");
+  assert.equal(mapWavePetToClawd(at(72000)).displayHint, "clawd-working-ultrathink.svg");
+});
+
+test("hard failures override active-tool visual interruptions", () => {
+  const state = wave("overheat_debugging", {
+    online_features: { open_tool_kind: "test" },
+  });
+  const out = mapWavePetToClawd(state, { hardFailure: true });
+  assert.equal(out.state, "error");
+  assert.equal(out.displayHint, null);
+});

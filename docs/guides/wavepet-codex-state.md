@@ -20,6 +20,17 @@ WavePet does not estimate exact model compute or remaining turns. It is a presen
 | `overheat_debugging` | Failed tests, repeated errors, heavy feedback, or stalled debugging pressure | Ultrathink |
 | `closing` | `task_complete` / assistant stop / wrap-up signal | Existing completion behavior |
 
+The WavePet state and the currently displayed animation are related but not identical. Live tool activity temporarily interrupts a long-running ultrathink animation without discarding the underlying state:
+
+| Live activity | Temporary visual |
+|---|---|
+| Read / search tool | Thinking |
+| Command | Typing |
+| File edit | Boss typing |
+| Test / diagnostic command | Debugger / magnifying glass |
+
+Continuous `deep_output` or `overheat_debugging` uses ultrathink for up to 60 seconds, then takes a 12-second boss-typing visual break before the cycle can repeat. A real hard failure still overrides these presentation rules with Clawd's error state.
+
 ## Manual Smoke
 
 1. Start Clawd with Codex enabled.
@@ -31,6 +42,6 @@ WavePet does not estimate exact model compute or remaining turns. It is a presen
 7. Ask for a long explanation or wait through a long command.
 8. Confirm the pet shows a deep-output style visual.
 9. Trigger a failing test.
-10. Confirm the pet stays in the ultrathink visual instead of the debugger visual.
+10. Confirm the running test briefly shows the debugger visual and failed-test pressure returns to ultrathink.
 11. Let the turn complete.
 12. Confirm completion still uses the existing happy/attention behavior and does not double-fire.
